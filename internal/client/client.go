@@ -22,9 +22,12 @@ type CustomRoundTripper struct {
 	Token     string
 }
 
-// RoundTrip executes a single HTTP transaction and adds the Authorization header.
+// RoundTrip executes an HTTP transaction with both supported authentication methods.
 func (c *CustomRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
-	req.Header.Set("Authorization", "Bearer "+c.Token)
+	if c.Token != "" {
+		req.Header.Set("Authorization", "Bearer "+c.Token)
+		req.AddCookie(&http.Cookie{Name: "databasus_session", Value: c.Token})
+	}
 	return c.Transport.RoundTrip(req)
 }
 
@@ -84,9 +87,11 @@ func GetJWT(baseURL, email, password string, verifySsl bool) (string, error) {
 	}
 
 	var result struct {
-		Outcome string `json:"outcome"`
-		Token   string `json:"token"`
-		UserId  string `json:"userId"`
+		Outcome      string `json:"outcome"`
+		Token        string `json:"token"`
+		AccessToken  string `json:"accessToken"`
+		SessionToken string `json:"sessionToken"`
+		UserId       string `json:"userId"`
 	}
 	if err := json.Unmarshal(responseBody, &result); err != nil {
 		return "", err
@@ -94,10 +99,26 @@ func GetJWT(baseURL, email, password string, verifySsl bool) (string, error) {
 	if result.Outcome != "" && result.Outcome != "COMPLETED" {
 		return "", fmt.Errorf("sign-in requires an additional verification step: outcome=%s", result.Outcome)
 	}
-	if result.Token == "" {
+
+	token := result.Token
+	if token == "" {
+		token = result.AccessToken
+	}
+	if token == "" {
+		token = result.SessionToken
+	}
+	if token == "" {
+		for _, cookie := range resp.Cookies() {
+			if cookie.Name == "databasus_session" {
+				token = cookie.Value
+				break
+			}
+		}
+	}
+	if token == "" {
 		return "", fmt.Errorf("sign-in returned no session token")
 	}
-	return result.Token, nil
+	return token, nil
 }
 
 func (c *DatabasusClient) doRequest(ctx context.Context, method, path string, body io.Reader, out interface{}) *ErrorDetails {

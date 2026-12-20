@@ -5,10 +5,29 @@ package client
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
+
+func TestGetJWTUsesDatabasusSessionCookie(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.SetCookie(w, &http.Cookie{Name: "databasus_session", Value: "session-secret", Path: "/api"})
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"outcome":"COMPLETED","userId":"user-id"}`))
+	}))
+	defer server.Close()
+
+	token, err := GetJWT(server.URL, "admin@example.com", "secret", true)
+	if err != nil {
+		t.Fatalf("GetJWT returned an error: %v", err)
+	}
+	if token != "session-secret" {
+		t.Fatalf("GetJWT token = %q, want session cookie value", token)
+	}
+}
 
 func TestMarshallBackupConfigResourceModelUsesCurrentAPIShape(t *testing.T) {
 	model := BackupConfigResourceModel{
