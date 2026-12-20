@@ -274,7 +274,7 @@ func (r *BackupConfigResource) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 
-	err := r.client.DeleteBackupConfig(ctx)
+	err := r.client.DeleteBackupConfig(ctx, state)
 	if err != nil {
 		resp.Diagnostics.AddError("Error deleting Backup Configuration Resource Configuration", "Could not delete Backup Configuration Resource, unexpected error: "+err.Error())
 		return

@@ -81,3 +81,47 @@ func TestMapResponseToStorageS3ResourceModelSetsComputedStorageID(t *testing.T) 
 		t.Fatalf("storage_id = %q, want %q", got, "storage-id")
 	}
 }
+
+func TestMapResponseToBackupConfigResourceModelPreservesStorageIDWhenAPIOmitsIt(t *testing.T) {
+	data := BackupConfigResourceModel{
+		StorageId: types.StringValue("storage-id"),
+	}
+
+	MapResponseToBackupConfigResourceModel(&BackupConfigResponseModel{}, &data)
+
+	if got := data.StorageId.ValueString(); got != "storage-id" {
+		t.Fatalf("storage_id = %q, want %q", got, "storage-id")
+	}
+}
+
+func TestDeleteBackupConfigDisablesBackups(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodPut {
+			t.Fatalf("method = %q, want PUT", r.Method)
+		}
+		if r.URL.Path != "/backup-configs/database-id" {
+			t.Fatalf("path = %q, want %q", r.URL.Path, "/backup-configs/database-id")
+		}
+
+		var body map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
+		if body["isBackupsEnabled"] != false {
+			t.Fatalf("isBackupsEnabled = %#v, want false", body["isBackupsEnabled"])
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+
+	client := NewDatabasusClient(server.URL, "", true)
+	data := BackupConfigResourceModel{
+		Enabled:    types.BoolValue(true),
+		DatabaseId: types.StringValue("database-id"),
+		StorageId:  types.StringValue("storage-id"),
+	}
+	if err := client.DeleteBackupConfig(t.Context(), data); err != nil {
+		t.Fatalf("DeleteBackupConfig returned an error: %v", err)
+	}
+}

@@ -40,10 +40,10 @@ type BackupConfigResourceModel struct {
 }
 
 func MapResponseToBackupConfigResourceModel(response *BackupConfigResponseModel, data *BackupConfigResourceModel) {
-	data.DatabaseId = types.StringValue(response.DatabaseId)
-	if response.StorageId == nil {
-		data.StorageId = types.StringValue("")
-	} else {
+	if response.DatabaseId != "" {
+		data.DatabaseId = types.StringValue(response.DatabaseId)
+	}
+	if response.StorageId != nil {
 		data.StorageId = types.StringValue(*response.StorageId)
 	}
 	data.Enabled = types.BoolValue(response.IsBackupsEnabled)
@@ -188,7 +188,8 @@ func (c *DatabasusClient) UpdateBackupConfig(ctx context.Context, data BackupCon
 	return c.saveBackupConfig(ctx, data)
 }
 
-// Backup configs have no delete endpoint; removing the Terraform resource does not delete the server config.
-func (c *DatabasusClient) DeleteBackupConfig(ctx context.Context) error {
-	return nil
+func (c *DatabasusClient) DeleteBackupConfig(ctx context.Context, data BackupConfigResourceModel) error {
+	data.Enabled = types.BoolValue(false)
+	_, err := c.saveBackupConfig(ctx, data)
+	return err
 }
