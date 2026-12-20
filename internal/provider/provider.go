@@ -105,7 +105,11 @@ func (p *DatabasusProvider) getToken(ctx context.Context, req provider.Configure
 
 	token, err := client.GetJWT(config.BaseUrl.ValueString(), config.Email.ValueString(), config.Password.ValueString(), config.VerifySsl.ValueBool())
 	if err != nil {
-		panic("failed to authenticate: " + err.Error())
+		resp.Diagnostics.AddError(
+			"Unable to Authenticate",
+			"Databasus rejected the configured credentials or the sign-in response could not be processed: "+err.Error(),
+		)
+		return ""
 	}
 
 	p.token = token
