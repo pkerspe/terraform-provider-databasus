@@ -18,11 +18,17 @@ func TestBackupConfigResource(t *testing.T) {
 				Config: ProviderConfig + `
 resource "databasus_workspace" "example" {
   name = "my-workspace"
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "databasus_storage_local" "example" {
   name         = "my-local-storage"
   workspace_id = resource.databasus_workspace.example.id
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 resource "databasus_database_postgresql" "example" {
@@ -36,8 +42,8 @@ resource "databasus_database_postgresql" "example" {
   include_schemas = ["public"]
   workspace_id    = resource.databasus_workspace.example.id
 	
-	# needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
-	depends_on = [databasus_storage_local.example]
+  # needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
+  depends_on = [databasus_storage_local.example]
 }
 
 resource "databasus_database_postgresql" "example_2" {
@@ -51,8 +57,8 @@ resource "databasus_database_postgresql" "example_2" {
   include_schemas = ["public"]
   workspace_id    = resource.databasus_workspace.example.id
 	
-	# needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
-	depends_on = [databasus_storage_local.example]
+  # needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
+  depends_on = [databasus_storage_local.example]
 }
 
 resource "databasus_database_postgresql" "example_3" {
@@ -66,8 +72,8 @@ resource "databasus_database_postgresql" "example_3" {
   include_schemas = ["public"]
   workspace_id    = resource.databasus_workspace.example.id
 	
-	# needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
-	depends_on = [databasus_storage_local.example]
+  # needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
+  depends_on = [databasus_storage_local.example]
 }
 
 resource "databasus_database_postgresql" "example_4" {
@@ -81,8 +87,8 @@ resource "databasus_database_postgresql" "example_4" {
   include_schemas = ["public"]
   workspace_id    = resource.databasus_workspace.example.id
 	
-	# needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
-	depends_on = [databasus_storage_local.example]
+  # needed for proper cleanup after tests, so that TF does not destroy the storage before the database resource
+  depends_on = [databasus_storage_local.example]
 }
 
 resource "databasus_backup_config" "test" {
