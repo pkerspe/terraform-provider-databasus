@@ -149,6 +149,18 @@ resource "databasus_backup_config" "test_4" {
 					resource.TestCheckResourceAttr("databasus_backup_config.test", "send_notifications_on_backup_failure", "true"),
 				),
 			},
+			{
+				Config: ProviderConfig + `
+# Keep local storage to avoid Databasus cleanup errors while it is the last backup destination.
+removed {
+  from = databasus_storage_local.example
+
+  lifecycle {
+    destroy = false
+  }
+}
+`,
+			},
 		},
 	})
 }
