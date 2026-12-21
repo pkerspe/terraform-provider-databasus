@@ -81,3 +81,12 @@ func TestMapResponseToStorageS3ResourceModelSetsComputedStorageID(t *testing.T) 
 		t.Fatalf("storage_id = %q, want %q", got, "storage-id")
 	}
 }
+
+func TestMapBackupConfigResponsePreservesStorageIDWhenOmitted(t *testing.T) {
+	data := BackupConfigResourceModel{StorageId: types.StringValue("configured-storage-id")}
+	MapResponseToBackupConfigResourceModel(&BackupConfigResponseModel{}, &data)
+
+	if got := data.StorageId.ValueString(); got != "configured-storage-id" {
+		t.Fatalf("storage_id = %q, want configured value", got)
+	}
+}
