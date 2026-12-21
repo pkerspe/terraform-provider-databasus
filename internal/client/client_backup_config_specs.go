@@ -41,9 +41,7 @@ type BackupConfigResourceModel struct {
 
 func MapResponseToBackupConfigResourceModel(response *BackupConfigResponseModel, data *BackupConfigResourceModel) {
 	data.DatabaseId = types.StringValue(response.DatabaseId)
-	if response.StorageId == nil {
-		data.StorageId = types.StringValue("")
-	} else {
+	if response.StorageId != nil && *response.StorageId != "" {
 		data.StorageId = types.StringValue(*response.StorageId)
 	}
 	data.Enabled = types.BoolValue(response.IsBackupsEnabled)
