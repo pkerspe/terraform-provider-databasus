@@ -16,16 +16,15 @@ import (
 )
 
 // CustomRoundTripper is a custom implementation of http.RoundTripper
-// that adds the Authorization header with the JWT token.
+// that adds the Databasus session cookie.
 type CustomRoundTripper struct {
 	Transport http.RoundTripper
 	Token     string
 }
 
-// RoundTrip executes an HTTP transaction with both supported authentication methods.
+// RoundTrip executes an HTTP transaction using session-cookie authentication.
 func (c *CustomRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
 	if c.Token != "" {
-		req.Header.Set("Authorization", "Bearer "+c.Token)
 		req.AddCookie(&http.Cookie{Name: "databasus_session", Value: c.Token})
 	}
 	return c.Transport.RoundTrip(req)

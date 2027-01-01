@@ -4,6 +4,7 @@
 package client
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -14,18 +15,58 @@ import (
 
 func TestGetJWTUsesDatabasusSessionCookie(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		http.SetCookie(w, &http.Cookie{Name: "databasus_session", Value: "session-secret", Path: "/api"})
+		if r.Method != http.MethodPost {
+			t.Errorf("request method = %q, want POST", r.Method)
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			return
+		}
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"outcome":"COMPLETED","userId":"user-id"}`))
+		switch r.URL.Path {
+		case "/api/v1/sessions":
+			if r.Header.Get("Authorization") != "" || len(r.Cookies()) != 0 {
+				t.Error("sign-in request must not include authentication")
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			http.SetCookie(w, &http.Cookie{Name: "databasus_session", Value: "session-secret", Path: "/api"})
+			_, _ = w.Write([]byte(`{"outcome":"COMPLETED","userId":"user-id"}`))
+		case "/api/v1/workspaces":
+			if r.Header.Get("Authorization") != "" {
+				t.Error("workspace request must not include Bearer authentication")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"detail":"send either a session cookie or a Bearer token"}`))
+				return
+			}
+			cookie, err := r.Cookie("databasus_session")
+			if err != nil || cookie.Value != "session-secret" {
+				t.Error("workspace request must include the sign-in session cookie")
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+			_, _ = w.Write([]byte(`{"id":"workspace-id","name":"test_workspace"}`))
+		default:
+			t.Errorf("unexpected request path: %s", r.URL.Path)
+			http.NotFound(w, r)
+		}
 	}))
 	defer server.Close()
 
-	token, err := GetJWT(server.URL, "admin@example.com", "secret", true)
+	baseURL := server.URL + "/api/v1"
+	token, err := GetJWT(baseURL, "admin@example.com", "secret", true)
 	if err != nil {
 		t.Fatalf("GetJWT returned an error: %v", err)
 	}
 	if token != "session-secret" {
 		t.Fatalf("GetJWT token = %q, want session cookie value", token)
+	}
+
+	client := NewDatabasusClient(baseURL, token, true)
+	workspace, err := client.CreateWorkspace(context.Background(), "test_workspace")
+	if err != nil {
+		t.Fatalf("CreateWorkspace returned an error: %v", err)
+	}
+	if workspace.Id != "workspace-id" || workspace.Name != "test_workspace" {
+		t.Fatalf("unexpected workspace: %#v", workspace)
 	}
 }
 
