@@ -18,6 +18,7 @@ Provider Support Map:
 | v0.8.1 - v0.8.x  | v3.42.0                           |
 | v0.9.0 - v0.9.x  | v3.45.0                           |
 | v0.10.0 - v0.10.x| v3.73.x                           |
+| v0.11.0 - v0.11.x| v3.87.0                           |
 
 ## Getting Started
 
