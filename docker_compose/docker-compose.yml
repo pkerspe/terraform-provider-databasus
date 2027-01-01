@@ -62,14 +62,14 @@ services:
     restart: unless-stopped
   databasus:
     container_name: databasus
-    image: databasus/databasus:v3.42.0
+    image: databasus/databasus:latest
     ports:
       - "4005:4005"
     env_file:
       # defines the default admin password to set
       - databasus_test.env
     volumes:
-      - ./databasus-data:/databasus-data
+      - databasus_test_data:/databasus-data
       - ./wrapper_set_admin_pwd.sh:/wrapper_set_admin_pwd.sh:ro
       - ./certs:/certs:ro
     restart: unless-stopped
@@ -82,4 +82,6 @@ volumes:
   mysql_data:
     driver: local
   mongodb_data:
+    driver: local
+  databasus_test_data:
     driver: local
