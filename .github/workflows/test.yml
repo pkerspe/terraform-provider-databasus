@@ -162,6 +162,38 @@ jobs:
           docker exec ${{ job.services.databasus.id }} \
             ./main --list-admins
 
+      # Only the disposable CI instance: test storages must not become protected
+      # destinations for Databasus's own backups, or their final deletion fails.
+      - name: Disable Databasus self-backups on CI instance
+        shell: bash
+        env:
+          DATABASUS_EMAIL: admin@local.host
+          DATABASUS_PASSWORD: supersecret123
+        run: |
+          cookie_jar=$(mktemp)
+          trap 'rm -f "$cookie_jar"' EXIT
+          api_url=http://localhost:4005/api/v1
+
+          jq -n --arg email "$DATABASUS_EMAIL" --arg password "$DATABASUS_PASSWORD" \
+            '{email: $email, password: $password}' |
+            curl --fail --silent --show-error --max-time 30 \
+              --cookie-jar "$cookie_jar" --header 'Content-Type: application/json' \
+              --data-binary @- "$api_url/sessions" |
+            jq -e '.outcome == "COMPLETED"' > /dev/null
+
+          settings=$(curl --fail --silent --show-error --max-time 30 \
+            --cookie "$cookie_jar" "$api_url/instance-backup-settings")
+          # Preserve the schedule, retention, exclusions, and any other settings.
+          printf '%s' "$settings" |
+            jq '.shouldBackUpEveryStorage = false | .selectedStorageIds = []' |
+            curl --fail --silent --show-error --max-time 30 \
+              --cookie "$cookie_jar" --request PUT --header 'Content-Type: application/json' \
+              --data-binary @- "$api_url/instance-backup-settings" > /dev/null
+
+          curl --fail --silent --show-error --max-time 30 \
+            --cookie "$cookie_jar" "$api_url/instance-backup-settings" |
+            jq -e '.shouldBackUpEveryStorage == false and .selectedStorageIds == []' > /dev/null
+
       - name: Copy nginx config
         run: |
           sudo cp docker_compose/nginx_github_action.conf /etc/nginx/nginx.conf
