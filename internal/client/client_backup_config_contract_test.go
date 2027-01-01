@@ -1,4 +1,4 @@
-// Copyright pkerspe 2026
+// Copyright pkerspe 2026, 2027
 // SPDX-License-Identifier: Apache-2.0
 
 package client
