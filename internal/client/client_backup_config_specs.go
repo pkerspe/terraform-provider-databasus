@@ -41,10 +41,12 @@ type BackupConfigResourceModel struct {
 
 func MapResponseToBackupConfigResourceModel(response *BackupConfigResponseModel, data *BackupConfigResourceModel) {
 	data.DatabaseId = types.StringValue(response.DatabaseId)
-	if response.StorageId == nil {
-		data.StorageId = types.StringValue("")
-	} else {
+	if len(response.Storages) > 0 {
+		data.StorageId = types.StringValue(response.Storages[0].StorageId)
+	} else if response.StorageId != nil {
 		data.StorageId = types.StringValue(*response.StorageId)
+	} else {
+		data.StorageId = types.StringValue("")
 	}
 	data.Enabled = types.BoolValue(response.IsBackupsEnabled)
 	data.Interval = types.StringValue(response.Settings.Schedule.Type)
@@ -70,8 +72,13 @@ type BackupConfigResponseModel struct {
 	DatabaseId       string                        `json:"databaseId"`
 	IsBackupsEnabled bool                          `json:"isBackupsEnabled"`
 	StorageId        *string                       `json:"storageId"`
+	Storages         []BackupConfigStorageResponse `json:"storages"`
 	Encryption       string                        `json:"encryption"`
 	Settings         LogicalBackupSettingsResponse `json:"settings"`
+}
+
+type BackupConfigStorageResponse struct {
+	StorageId string `json:"storageId"`
 }
 
 type LogicalBackupSettingsResponse struct {
@@ -122,7 +129,7 @@ func marshallBackupConfigResourceModel(data BackupConfigResourceModel) map[strin
 
 	return map[string]any{
 		"isBackupsEnabled": data.Enabled.ValueBool(),
-		"storageId":        data.StorageId.ValueString(),
+		"storages":         []map[string]string{{"storageId": data.StorageId.ValueString()}},
 		"encryption":       encryptionValue(data.Encryption.ValueBool()),
 		"settings": map[string]any{
 			"type": "LOGICAL",

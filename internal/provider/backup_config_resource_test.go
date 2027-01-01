@@ -18,17 +18,11 @@ func TestBackupConfigResource(t *testing.T) {
 				Config: ProviderConfig + `
 resource "databasus_workspace" "example" {
   name = "my-workspace"
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 resource "databasus_storage_local" "example" {
   name         = "my-local-storage"
   workspace_id = resource.databasus_workspace.example.id
-  lifecycle {
-    prevent_destroy = true
-  }
 }
 
 resource "databasus_database_postgresql" "example" {
@@ -133,7 +127,10 @@ resource "databasus_backup_config" "test_4" {
 					resource.TestCheckResourceAttr("databasus_backup_config.test", "time_of_day", "08:00"),
 					resource.TestCheckResourceAttr("databasus_backup_config.test", "retention_policy_type", "COUNT"),
 					resource.TestCheckResourceAttr("databasus_backup_config.test", "retention_count", "30"),
-					resource.TestCheckResourceAttrSet("databasus_backup_config.test", "storage_id"),
+					resource.TestCheckResourceAttrPair("databasus_backup_config.test", "storage_id", "databasus_storage_local.example", "id"),
+					resource.TestCheckResourceAttrPair("databasus_backup_config.test_2", "storage_id", "databasus_storage_local.example", "id"),
+					resource.TestCheckResourceAttrPair("databasus_backup_config.test_3", "storage_id", "databasus_storage_local.example", "id"),
+					resource.TestCheckResourceAttrPair("databasus_backup_config.test_4", "storage_id", "databasus_storage_local.example", "id"),
 					resource.TestCheckResourceAttrSet("databasus_backup_config.test", "database_id"),
 
 					// check individual interval configs
@@ -154,18 +151,6 @@ resource "databasus_backup_config" "test_4" {
 					resource.TestCheckResourceAttr("databasus_backup_config.test", "send_notifications_on_backup_success", "false"),
 					resource.TestCheckResourceAttr("databasus_backup_config.test", "send_notifications_on_backup_failure", "true"),
 				),
-			},
-			{
-				Config: ProviderConfig + `
-# Keep local storage to avoid Databasus cleanup errors while it is the last backup destination.
-removed {
-  from = databasus_storage_local.example
-
-  lifecycle {
-    destroy = false
-  }
-}
-`,
 			},
 		},
 	})

@@ -103,8 +103,22 @@ func TestMarshallBackupConfigResourceModelUsesCurrentAPIShape(t *testing.T) {
 	if err := json.Unmarshal(encoded, &body); err != nil {
 		t.Fatalf("unmarshal backup config: %v", err)
 	}
-	if body["storageId"] != "storage-id" || body["encryption"] != "ENCRYPTED" {
+	if body["encryption"] != "ENCRYPTED" {
 		t.Fatalf("unexpected common config fields: %#v", body)
+	}
+	var destinations struct {
+		Storages []struct {
+			StorageId string `json:"storageId"`
+		} `json:"storages"`
+	}
+	if err := json.Unmarshal(encoded, &destinations); err != nil {
+		t.Fatalf("unmarshal backup destinations: %v", err)
+	}
+	if len(destinations.Storages) != 1 || destinations.Storages[0].StorageId != "storage-id" {
+		t.Fatalf("unexpected backup destinations: %#v", destinations.Storages)
+	}
+	if _, ok := body["storageId"]; ok {
+		t.Fatal("storageId belongs inside the storages list, not at the top level")
 	}
 	settings, ok := body["settings"].(map[string]any)
 	if !ok || settings["type"] != "LOGICAL" || settings["maxFailedTriesCount"] != float64(2) {
