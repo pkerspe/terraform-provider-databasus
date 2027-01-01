@@ -29,7 +29,7 @@ done
 echo "Databasus is ready, running command to set admin pwd in 10 seconds..."
 sleep 10
 
-./main --new-password="${ADMIN_PASSWORD_TO_SET}" --email="admin"
+./main --create-user --email="admin@local.host" --password="${ADMIN_PASSWORD_TO_SET}" --role=admin --name=admin
 
 # Fixed inner width of the box (adjust if you want)
 WIDTH=83
